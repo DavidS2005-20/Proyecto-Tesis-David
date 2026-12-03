@@ -1,5 +1,31 @@
 const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
+export async function getProducts() {
+  let response;
+  try {
+    response = await fetch(`${apiUrl}/productos`);
+  } catch {
+    throw new Error("No se pudo conectar con la API. Verifica que el backend esté activo.");
+  }
+
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("La API devolvió una respuesta inválida.");
+  }
+
+  if (!response.ok) {
+    throw new Error(result.message || "No se pudo cargar el inventario.");
+  }
+
+  if (!Array.isArray(result)) {
+    throw new Error("La API devolvió un formato de inventario inválido.");
+  }
+
+  return result;
+}
+
 async function postJson(path, body, fallbackMessage) {
   let response;
   try {
@@ -110,7 +136,8 @@ export async function searchProducts(query, signal) {
   let result;
   try {
     result = await response.json();
-  } catch {
+  } catch (error) {
+    if (error.name === "AbortError") return null;
     throw new Error("La API devolvió una respuesta inválida.");
   }
 

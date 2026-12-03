@@ -20,6 +20,7 @@ La API estará disponible en `http://localhost:3000`. Los endpoints son:
 
 - `POST /api/productos`: crea un producto o actualiza solo el precio base cuando el ID ya existe.
 - `PUT /api/productos/:id`: actualiza el nombre y precio base; el stock solo cambia mediante un movimiento.
+- `GET /api/productos`: devuelve todos los productos ordenados por ID, incluidos precio base, precio de venta y stock. Si no hay productos, devuelve una lista vacía.
 - `GET /api/productos/search?name=texto`: busca coincidencias parciales por nombre.
 - `GET /api/productos/search?code=1001`: busca un producto por código exacto.
 - `POST /api/productos/:id/entradas`: recibe `{ "cantidad": 12, "referencia": "Factura proveedor" }`.

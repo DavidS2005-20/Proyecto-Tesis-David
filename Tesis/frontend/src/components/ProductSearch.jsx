@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { searchProducts } from "../services/products.js";
 
-export default function ProductSearch() {
+export default function ProductSearch({ revision }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -10,9 +10,9 @@ export default function ProductSearch() {
 
   useEffect(() => {
     const trimmed = query.trim();
+    const controller = new AbortController();
 
     if (!trimmed) {
-      abortRef.current?.abort();
       setResults([]);
       setError("");
       setLoading(false);
@@ -20,24 +20,28 @@ export default function ProductSearch() {
     }
 
     const timeout = window.setTimeout(async () => {
-      abortRef.current?.abort();
-      const controller = new AbortController();
       abortRef.current = controller;
       setLoading(true);
       setError("");
 
       try {
         const found = await searchProducts(trimmed, controller.signal);
-        if (found !== null) setResults(found);
+        if (!controller.signal.aborted && found !== null) setResults(found);
       } catch (searchError) {
-        if (searchError.name !== "AbortError") setError(searchError.message);
+        if (!controller.signal.aborted && searchError.name !== "AbortError") {
+          setError(searchError.message);
+        }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
     }, 250);
 
-    return () => window.clearTimeout(timeout);
-  }, [query]);
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+      if (abortRef.current === controller) abortRef.current = null;
+    };
+  }, [query, revision]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 

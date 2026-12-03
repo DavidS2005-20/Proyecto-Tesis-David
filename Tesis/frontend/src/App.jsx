@@ -1,9 +1,15 @@
+import { useState } from "react";
 import ProductForm from "./components/ProductForm.jsx";
 import ProductSearch from "./components/ProductSearch.jsx";
 import InventoryEntry from "./components/InventoryEntry.jsx";
+import InventoryList from "./components/InventoryList.jsx";
 import SalesCart from "./components/SalesCart.jsx";
 
 export default function App() {
+  const [inventoryRevision, setInventoryRevision] = useState(0);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const refreshInventory = () => setInventoryRevision((revision) => revision + 1);
+
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10 sm:px-6 lg:py-16">
       <div className="mx-auto max-w-5xl">
@@ -19,12 +25,31 @@ export default function App() {
             confirma ventas con actualización automática del stock.
           </p>
         </header>
-        <ProductSearch />
+        <ProductSearch revision={inventoryRevision} />
+        <InventoryList
+          revision={inventoryRevision}
+          onAddProduct={() =>
+            document.getElementById("datos-producto")?.scrollIntoView({ behavior: "smooth" })
+          }
+          onEditProduct={(product) => {
+            setEditingProduct(product);
+            document
+              .getElementById("datos-producto")
+              ?.scrollIntoView({ behavior: "smooth" });
+          }}
+        />
         <div className="mb-8 grid gap-6 lg:grid-cols-2">
-          <InventoryEntry />
-          <SalesCart />
+          <InventoryEntry onInventoryChange={refreshInventory} />
+          <SalesCart onInventoryChange={refreshInventory} />
         </div>
-        <ProductForm />
+        <ProductForm
+          editingProduct={editingProduct}
+          onCancelEdit={() => setEditingProduct(null)}
+          onProductSaved={() => {
+            setEditingProduct(null);
+            refreshInventory();
+          }}
+        />
       </div>
     </main>
   );

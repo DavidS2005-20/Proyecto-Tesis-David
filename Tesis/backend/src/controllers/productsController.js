@@ -1,18 +1,38 @@
 import pool from "../config/db.js";
 
+const isValidId = (id) =>
+  Number.isInteger(id) && id > 0 && id <= 2147483647;
+
+const isValidPrice = (precio) =>
+  typeof precio === "number" &&
+  Number.isFinite(precio) &&
+  precio > 0 &&
+  precio <= 9999999999.99 &&
+  Math.round(precio * 100) / 100 === precio;
+
 const isValidProduct = ({ id, nombre, precio, stock }) =>
-  Number.isInteger(Number(id)) &&
-  Number(id) > 0 &&
-  Number(id) <= 2147483647 &&
+  isValidId(id) &&
   typeof nombre === "string" &&
   nombre.trim().length > 0 &&
   nombre.trim().length <= 200 &&
-  Number.isFinite(Number(precio)) &&
-  Number(precio) > 0 &&
-  Number(precio) <= 9999999999.99 &&
-  Number.isInteger(Number(stock)) &&
-  Number(stock) >= 0 &&
-  Number(stock) <= 2147483647;
+  isValidPrice(precio) &&
+  Number.isInteger(stock) &&
+  stock >= 0 &&
+  stock <= 2147483647;
+
+export async function listProducts(_req, res, next) {
+  try {
+    const result = await pool.query(
+      `SELECT id, nombre, precio, precio_venta, stock
+       FROM productos
+       ORDER BY id ASC`,
+    );
+
+    return res.json(result.rows);
+  } catch (error) {
+    return next(error);
+  }
+}
 
 export async function saveProduct(req, res, next) {
   const { id, nombre, precio, stock } = req.body ?? {};
@@ -32,25 +52,25 @@ export async function saveProduct(req, res, next) {
        VALUES ($1, $2, $3, 0, $4)
        ON CONFLICT (id) DO NOTHING
        RETURNING id, nombre, precio, precio_venta, stock`,
-      [Number(id), nombre.trim(), Number(precio), Number(stock)],
+      [id, nombre.trim(), precio, stock],
     );
 
     let result = inserted;
     if (inserted.rowCount > 0) {
-      if (Number(stock) > 0) {
+      if (stock > 0) {
         await client.query(
           `INSERT INTO inventario_movimientos (producto_id, tipo, cantidad, stock_anterior, stock_posterior, referencia)
            VALUES ($1, 'ENTRADA', $2, 0, $2, 'Inventario inicial')`,
-          [Number(id), Number(stock)],
+          [id, stock],
         );
       }
     } else {
       result = await client.query(
         `UPDATE productos
-         SET nombre = $1, precio = $2
-         WHERE id = $3
+         SET precio = $1
+         WHERE id = $2
          RETURNING id, nombre, precio, precio_venta, stock`,
-        [nombre.trim(), Number(precio), Number(id)],
+        [precio, id],
       );
     }
 
@@ -81,10 +101,11 @@ export async function updateProduct(req, res, next) {
   const { nombre, precio } = req.body ?? {};
 
   if (
-    !Number.isInteger(id) ||
-    id <= 0 ||
-    id > 2147483647 ||
-    !isValidProduct({ id, nombre, precio, stock: 0 })
+    !isValidId(id) ||
+    typeof nombre !== "string" ||
+    nombre.trim().length === 0 ||
+    nombre.trim().length > 200 ||
+    !isValidPrice(precio)
   ) {
     return res.status(400).json({
       message: "Ingresa un ID válido, un nombre y un precio base mayor que cero.",
@@ -97,7 +118,7 @@ export async function updateProduct(req, res, next) {
        SET nombre = $1, precio = $2
        WHERE id = $3
        RETURNING id, nombre, precio, precio_venta, stock`,
-      [nombre.trim(), Number(precio), id],
+      [nombre.trim(), precio, id],
     );
 
     if (result.rowCount === 0) {

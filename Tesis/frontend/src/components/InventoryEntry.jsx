@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { receiveStock } from "../services/products.js";
 
-export default function InventoryEntry() {
+export default function InventoryEntry({ onInventoryChange }) {
   const [form, setForm] = useState({ id: "", cantidad: "", referencia: "" });
   const [notice, setNotice] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -28,6 +28,7 @@ export default function InventoryEntry() {
         text: `${result.message} ${result.producto.nombre}: ${result.producto.stock} unidades disponibles.`,
       });
       setForm({ id: "", cantidad: "", referencia: "" });
+      onInventoryChange?.();
     } catch (error) {
       setNotice({ type: "error", text: error.message });
     } finally {

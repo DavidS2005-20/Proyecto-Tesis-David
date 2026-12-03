@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createSale, searchProducts } from "../services/products.js";
 
-export default function SalesCart() {
+export default function SalesCart({ onInventoryChange }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [cart, setCart] = useState([]);
@@ -79,6 +79,7 @@ export default function SalesCart() {
         type: "success",
         text: `Venta #${result.venta.id} confirmada por ${formatPrice(result.venta.total)}.`,
       });
+      onInventoryChange?.();
     } catch (error) {
       setNotice({ type: "error", text: error.message });
     } finally {
